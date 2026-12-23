@@ -1,0 +1,9 @@
+{
+  "name": "demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "测试 demo 项目",
+  "scripts": {
+    "test": "node --test"
+  }
+}
