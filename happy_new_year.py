@@ -26,8 +26,10 @@ try:
 
     import matplotlib.pyplot as plt
     import numpy as np
+    import matplotlib.patheffects as patheffects
     from matplotlib.collections import LineCollection
     from matplotlib.colors import to_rgb
+    from matplotlib.patches import Ellipse
 except ImportError:
     print(
         "错误：缺少绘图依赖 matplotlib。\n"
@@ -73,7 +75,17 @@ STAR_ZORDER = 1
 FIREWORK_HALO_ZORDER = 2
 FIREWORK_ZORDER = 3
 CONFETTI_ZORDER = 4
+TITLE_BACKDROP_ZORDER = 90
 TEXT_ZORDER = 100
+
+# 中央祝福文字参数：固定英文文本（不附加年份数字），使用 matplotlib 默认字体。
+TITLE_TEXT = "Happy New Year!"
+TITLE_POSITION = (0.5, 0.45)
+TITLE_FONT_FAMILY = "DejaVu Sans"
+TITLE_FONT_SIZE = 50
+TITLE_COLOR = "#FFE066"  # 亮金色
+TITLE_STROKE_COLOR = "#040712"  # 深色粗描边
+TITLE_GLOW_COLOR = (1.0, 0.84, 0.35, 0.22)  # 微弱暖金色外发光
 
 # 中央文字安全区（归一化坐标），烟花中心与光点避开该区域，彩带降低密度。
 TEXT_SAFE_ZONE = (0.17, 0.83, 0.30, 0.59)  # (x_min, x_max, y_min, y_max)
@@ -284,6 +296,54 @@ def draw_confetti(ax, rng):
     ax.add_collection(collection)
 
 
+def draw_title(ax):
+    """居中绘制固定英文祝福文字 Happy New Year!，带描边、外发光与柔光背景。
+
+    文字固定为英文且不附加年份数字，使用 matplotlib 默认字体 DejaVu Sans，
+    以最高 zorder 置于所有装饰元素之上，确保不被星星、烟花或彩带遮挡。
+    """
+    center_x, center_y = TITLE_POSITION
+
+    # 文字背后叠加多层低透明度深色椭圆，形成边缘柔和的暗色柔光区域。
+    backdrop_layers = (
+        (0.72, 0.28, 0.12),
+        (0.64, 0.24, 0.18),
+        (0.56, 0.20, 0.22),
+        (0.48, 0.16, 0.24),
+    )
+    for width, height, alpha in backdrop_layers:
+        ax.add_patch(
+            Ellipse(
+                (center_x, center_y),
+                width=width,
+                height=height,
+                facecolor="#040712",
+                edgecolor="none",
+                alpha=alpha,
+                zorder=TITLE_BACKDROP_ZORDER,
+            )
+        )
+
+    # 先绘制微弱暖金色外发光，再叠加深色粗描边，最后填充亮金色文字。
+    ax.text(
+        center_x,
+        center_y,
+        TITLE_TEXT,
+        ha="center",
+        va="center",
+        fontfamily=TITLE_FONT_FAMILY,
+        fontsize=TITLE_FONT_SIZE,
+        fontweight="bold",
+        color=TITLE_COLOR,
+        zorder=TEXT_ZORDER,
+        path_effects=[
+            patheffects.Stroke(linewidth=16, foreground=TITLE_GLOW_COLOR),
+            patheffects.Stroke(linewidth=8, foreground=TITLE_STROKE_COLOR),
+            patheffects.Normal(),
+        ],
+    )
+
+
 def _resolve_output_path(output_path):
     """将输出路径转换为绝对路径（不要求目标已存在）。"""
     path = Path(output_path).expanduser()
@@ -302,6 +362,7 @@ def render_and_save(output_path=DEFAULT_OUTPUT):
         draw_stars(ax, rng)
         draw_fireworks(ax, rng)
         draw_confetti(ax, rng)
+        draw_title(ax)
         try:
             # 目标目录不存在时自动创建。
             target.parent.mkdir(parents=True, exist_ok=True)
